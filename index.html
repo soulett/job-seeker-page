@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>求职看板</title>
+<!-- 视觉：getdesign notion → DESIGN.md + notion.css -->
+<link rel="stylesheet" href="notion.css">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-logo">求职<span>看板</span></div>
+    <div class="search-wrapper">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" type="text" placeholder="搜索公司、岗位…">
+      <span class="search-shortcut">⌘K</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn-primary" id="btn-new-app-top">＋ 新建投递</button>
+      <button type="button" class="btn-icon" id="btn-settings" title="恢复演示数据（清空本地）">⚙</button>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section-label">赛道</div>
+    <div class="sidebar-nav-item active" data-section="internet" onclick="switchSection('internet', this)">
+      <span>💻</span> 互联网
+      <span class="sidebar-badge" id="badge-internet">8</span>
+    </div>
+    <div class="sidebar-nav-item" data-section="manufacturing" onclick="switchSection('manufacturing', this)">
+      <span>🏭</span> 制造业
+      <span class="sidebar-badge" id="badge-manufacturing">4</span>
+    </div>
+    <div class="sidebar-nav-item" data-section="stateowned" onclick="switchSection('stateowned', this)">
+      <span>🏛</span> 国企
+      <span class="sidebar-badge" id="badge-stateowned">3</span>
+    </div>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">操作</div>
+    <button type="button" class="btn-ghost" id="btn-new-company">＋ 新建公司</button>
+    <button type="button" class="btn-ghost" id="btn-new-app-side">＋ 新建投递</button>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">视图</div>
+    <div class="sidebar-nav-item" id="nav-timeline-overview" role="button" tabindex="0">
+      <span>📅</span> 时间线总览
+    </div>
+
+    <div style="flex:1"></div>
+    <div class="sidebar-divider"></div>
+    <div id="footer-version" style="font-size:var(--text-xs);color:var(--text-tertiary);padding:var(--space-2) var(--space-3);">v1.19 · AI 经 proxy · <a href="DESIGN.md" style="color:var(--notion-blue)">DESIGN.md</a></div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+    <!-- Hero：看板首页 vs 时间线总览顶栏 -->
+    <div class="hero">
+      <div class="hero-board-only" id="hero-board-only">
+        <div class="hero-label" id="hero-label">互联网</div>
+        <div class="hero-title" id="hero-title">我的求职进程</div>
+        <div class="stats-row" id="stats-row">
+          <div class="stat-item">
+            <div class="stat-value" id="stat-total">8</div>
+            <div class="stat-label">总投递</div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <div class="stat-value" id="stat-interview">3</div>
+            <div class="stat-label">面试中</div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <div class="stat-value" id="stat-oc">1</div>
+            <div class="stat-label">已 OC</div>
+          </div>
+        </div>
+        <div class="hero-ai" id="hero-ai-strip" aria-label="AI 助手快捷入口">
+          <div class="hero-ai-head">
+            <span class="hero-ai-badge">AI</span>
+            <span class="hero-ai-title">助手</span>
+            <span class="hero-ai-sub">先选一条投递，再选下方能力；内容会带上该公司与岗位上下文。</span>
+          </div>
+          <div class="hero-ai-actions">
+            <button type="button" class="hero-ai-btn" data-home-ai="research">公司/岗位调研</button>
+            <button type="button" class="hero-ai-btn" data-home-ai="interview">面试准备</button>
+            <button type="button" class="hero-ai-btn" data-home-ai="jd">JD 要点与匹配自检</button>
+          </div>
+          <p
+            class="hero-ai-hint"
+            title="浏览器只请求本页同源的 /api/chat，密钥留在本地小代理。请在 job-seeker/proxy 目录执行 npm start，再用 http://127.0.0.1:8780/ 打开本页（勿用 file:// 直接打开文件）。"
+          >
+            若点击后无结果，请确认已用本页网址访问，并在本地启动了连接服务（悬停本句查看步骤）。
+          </p>
+        </div>
+      </div>
+      <div class="hero-timeline-only" id="hero-timeline-only" aria-label="时间线总览顶栏">
+        <h1 class="hero-timeline-title">时间线进程</h1>
+        <p class="hero-timeline-sub form-hint">
+          按互联网、制造业、国企分组总览；顶栏搜索可跨赛道筛选。点击左侧赛道可定位到对应分组。
+        </p>
+      </div>
+    </div>
+
+    <!-- Company Tabs -->
+    <div class="tabs-bar" id="tabs-bar"></div>
+
+    <div id="card-grid-wrap" class="card-grid-wrap">
+      <div class="card-grid" id="card-grid"></div>
+    </div>
+
+    <div id="main-timeline" class="main-timeline is-hidden">
+      <div class="timeline-overview-page">
+        <header class="timeline-overview-header">
+          <div class="timeline-overview-intro">
+            <p id="timeline-overview-sub" class="form-hint timeline-overview-lead"></p>
+          </div>
+          <button type="button" class="btn-secondary-modal" id="btn-timeline-back">返回卡片看板</button>
+        </header>
+        <div id="timeline-overview-root" class="timeline-overview-root"></div>
+      </div>
+    </div>
+
+    <!-- 固定在视口右侧，不参与外层网格，避免未打开时出现空白列 -->
+    <aside class="detail-panel" id="detail-panel">
+      <div class="panel-topbar">
+        <div class="panel-topbar-left">
+          <button class="panel-close" onclick="closePanel()">✕</button>
+          <span class="panel-title-label" id="panel-mode-label">投递详情</span>
+        </div>
+        <span class="panel-link" id="panel-switch-btn" onclick="togglePanelMode()">
+          公司信息与链接 →
+        </span>
+      </div>
+      <div id="panel-content"></div>
+    </aside>
+  </main>
+
+</div>
+
+<!-- 新建公司 -->
+<div id="modal-company" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-company-title">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-company-title">新建公司</span>
+      <button type="button" class="modal-close-x" onclick="closeModal('modal-company')" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label class="form-label" for="co-sector">所属赛道</label>
+        <select id="co-sector" class="form-select">
+          <option value="internet">互联网</option>
+          <option value="manufacturing">制造业</option>
+          <option value="stateowned">国企</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="co-name">公司名称</label>
+        <input id="co-name" class="form-input" type="text" placeholder="与官网一致，全局唯一" autocomplete="organization" />
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="co-keywords">意向关键词（可选）</label>
+        <input id="co-keywords" class="form-input" type="text" />
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="co-notes">备注（可选）</label>
+        <textarea id="co-notes" class="form-textarea"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary-modal" onclick="closeModal('modal-company')">取消</button>
+      <button type="button" class="btn-primary-modal" onclick="submitCompany()">提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新建投递 -->
+<div id="modal-application" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-app-title">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-app-title">新建投递</span>
+      <button type="button" class="modal-close-x" onclick="closeModal('modal-application')" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label class="form-label" for="app-company">公司（已有）</label>
+        <select id="app-company" class="form-select">
+          <option value="">— 选择已有公司 —</option>
+        </select>
+        <p class="form-hint">优先从下拉选择；或留空并在下方填写新公司全称。</p>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="app-company-new">新公司全称（可选）</label>
+        <input id="app-company-new" class="form-input" type="text" placeholder="将自动创建公司记录（与下拉二选一）" />
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="app-job">岗位名称</label>
+        <input id="app-job" class="form-input" type="text" />
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="app-date">投递日期</label>
+        <input id="app-date" class="form-input" type="date" />
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="app-stage">阶段</label>
+        <select id="app-stage" class="form-select"></select>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="app-resume">简历版本（可选）</label>
+        <input id="app-resume" class="form-input" type="text" placeholder="如 简历v3-后端" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary-modal" onclick="closeModal('modal-application')">取消</button>
+      <button type="button" class="btn-primary-modal" onclick="submitApplication()">提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- 大模型返回结果 -->
+<div id="modal-ai-result" class="modal-overlay modal-ai-result" role="dialog" aria-modal="true" aria-labelledby="ai-result-title">
+  <div class="modal modal-wide" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="ai-result-title">生成结果</span>
+      <button type="button" class="modal-close-x" onclick="closeModal('modal-ai-result')" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="ai-result-body" class="ai-result-md" role="article"></div>
+      <div id="ai-result-extra" class="ai-result-extra" hidden></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary-modal" onclick="copyAiResult()">复制全文</button>
+      <button type="button" class="btn-primary-modal" onclick="closeModal('modal-ai-result')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- JD 粘贴 → 要点与匹配自检 -->
+<div id="modal-ai-jd" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-jd-title">
+  <div class="modal modal-wide" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="ai-jd-title">AI · JD 要点与匹配自检</span>
+      <button type="button" class="modal-close-x" onclick="closeModal('modal-ai-jd')" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ai-jd-app-id" value="" />
+      <p class="form-hint" style="margin-bottom:10px">
+        与「公司/岗位调研」不同：本功能只做 <strong>JD 结构化</strong>（硬技能、软要求、考察点），不展开公司业务画像。请粘贴官网 / 招聘页上的职位说明全文；若有链接说明可一并写在下方。
+      </p>
+      <label class="form-label" for="ai-jd-paste">JD 或职位说明</label>
+      <textarea id="ai-jd-paste" class="form-textarea ai-jd-paste" placeholder="粘贴 JD 全文…"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary-modal" onclick="closeModal('modal-ai-jd')">取消</button>
+      <button type="button" class="btn-primary-modal" id="ai-jd-submit">生成分析</button>
+    </div>
+  </div>
+</div>
+
+<!-- 首页 AI：先选投递 -->
+<div id="modal-ai-pick-app" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-pick-title">
+  <div class="modal modal-wide" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="ai-pick-title">选择投递</span>
+      <button type="button" class="modal-close-x" onclick="closeModal('modal-ai-pick-app'); cancelHomeAiPick()" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="form-label" for="ai-pick-filter">筛选</label>
+      <input type="text" id="ai-pick-filter" class="form-input" placeholder="公司、岗位关键词…" autocomplete="off" />
+      <div id="ai-pick-list" class="ai-pick-list" role="listbox" aria-label="投递列表"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary-modal" onclick="closeModal('modal-ai-pick-app'); cancelHomeAiPick()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" defer></script>
+<script src="seed-data.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
